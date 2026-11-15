@@ -191,10 +191,14 @@ static int exynos_pd_power_off(struct generic_pm_domain *genpd)
 			ret = pd->pd_control(pd->cal_pdid, 0);
 			if (unlikely(ret)) {
 				pr_err(EXYNOS_PD_PREFIX "%s occur error at power off!\n", genpd->name);
+				pd->pd_control(pd->cal_pdid, 1);
+				pd->power_down_skipped = true;
 				goto acc_unlock;
 			}
 		} else {
 			pr_err(EXYNOS_PD_PREFIX "%s occur error at power off!\n", genpd->name);
+			pd->pd_control(pd->cal_pdid, 1);
+			pd->power_down_skipped = true;
 			goto acc_unlock;
 		}
 	}

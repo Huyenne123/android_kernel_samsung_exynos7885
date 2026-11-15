@@ -597,8 +597,7 @@ static void itmon_post_handler_by_master(struct itmon_dev *itmon,
 
 		/* if master is CPU, then we expect any exception */
 		if (pdata->err_cnt_by_cpu > PANIC_GO_THRESHOLD_CPU) {
-			pdata->panic_go = true;
-			pr_info("ITMON try to run PANIC, even CPU transaction detected - %s",
+			pr_info("ITMON detected CPU transaction - %s\n",
 				itmon_errcode[traceinfo->errcode]);
 		} else {
 			pr_info("ITMON skips CPU transaction detected - "
@@ -1184,11 +1183,13 @@ static irqreturn_t itmon_irq_handler(int irq, void *data)
 			wfi();
 		}
 		if (pdata->err_cnt > PANIC_GO_THRESHOLD)
-			pdata->panic_go = true;
+			pr_warn("ITMON: err_cnt (%u) exceeded threshold (suppressing panic)\n", pdata->err_cnt);
 	}
 
-	if (pdata->panic_go)
-		panic("ITMON occurs panic, Transaction is invalid from IPs");
+	if (pdata->panic_go) {
+		pr_err("ITMON detected invalid transaction from IPs (suppressing panic)\n");
+		pdata->panic_go = false;
+	}
 
 	return IRQ_HANDLED;
 }

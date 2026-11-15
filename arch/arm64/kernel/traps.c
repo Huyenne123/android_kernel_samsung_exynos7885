@@ -673,6 +673,17 @@ asmlinkage void bad_mode(struct pt_regs *regs, int reason, unsigned int esr)
 	pr_crit("Bad mode in %s handler detected, code 0x%08x -- %s\n",
 		handler[reason], esr, esr_get_class_string(esr));
 
+	if (user_mode(regs)) {
+		siginfo_t info;
+		__show_regs(regs);
+		info.si_signo = SIGBUS;
+		info.si_errno = 0;
+		info.si_code  = BUS_OBJERR;
+		info.si_addr  = (void __user *)instruction_pointer(regs);
+		arm64_notify_die("bad mode", regs, &info, 0);
+		return;
+	}
+
 	local_irq_disable();
 	panic("bad mode");
 }
