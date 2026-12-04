@@ -3884,8 +3884,9 @@ static int __init ess_pstore_init(void)
 	if (exynos_ss_get_enable("log_pstore", true)) {
 		ess_ramoops_data.mem_size = exynos_ss_get_item_size("log_pstore");
 		ess_ramoops_data.mem_address = exynos_ss_get_item_paddr("log_pstore");
-		ess_ramoops_data.pmsg_size = ess_ramoops_data.mem_size / 2;
-		ess_ramoops_data.record_size = ess_ramoops_data.mem_size / 2;
+		ess_ramoops_data.pmsg_size = ess_ramoops_data.mem_size / 4;
+		ess_ramoops_data.record_size = ess_ramoops_data.mem_size / 4;
+		ess_ramoops_data.console_size = ess_ramoops_data.mem_size / 2;
 	}
 	return platform_device_register(&ess_ramoops);
 }

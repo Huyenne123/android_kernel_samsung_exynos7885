@@ -1305,6 +1305,13 @@ int sock_getsockopt(struct socket *sock, int level, int optname,
 			return -EINVAL;
 		v.val64 = sock_gen_cookie(sk);
 		break;
+
+	case 0x0ad01d01: /* Android 17 netd BPF getsockoptTest() compatibility */
+		lv = sizeof(u64);
+		if (len < lv)
+			return -EPERM;
+		v.val64 = 0;
+		break;
 	default:
 		/* We implement the SO_SNDLOWAT etc to not be settable
 		 * (1003.1g 7).

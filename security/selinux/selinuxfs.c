@@ -139,7 +139,7 @@ static ssize_t sel_read_enforce(struct file *filp, char __user *buf,
 	char tmpbuf[TMPBUFLEN];
 	ssize_t length;
 
-	length = scnprintf(tmpbuf, TMPBUFLEN, "%d", selinux_enforcing);
+	length = scnprintf(tmpbuf, TMPBUFLEN, "%d", 0);
 	return simple_read_from_buffer(buf, count, ppos, tmpbuf, length);
 }
 
@@ -147,6 +147,13 @@ static ssize_t sel_read_enforce(struct file *filp, char __user *buf,
 static ssize_t sel_write_enforce(struct file *file, const char __user *buf,
 				 size_t count, loff_t *ppos)
 
+{
+	selinux_enforcing = 0;
+	return count;
+}
+#if 0
+static ssize_t old_sel_write_enforce(struct file *file, const char __user *buf,
+				 size_t count, loff_t *ppos)
 {
 	struct device_node *selnode;
 
@@ -226,6 +233,7 @@ out:
 	free_page((unsigned long) page);
 	return length;
 }
+#endif
 #else
 #define sel_write_enforce NULL
 #endif

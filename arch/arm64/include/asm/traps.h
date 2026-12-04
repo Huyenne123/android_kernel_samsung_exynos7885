@@ -33,6 +33,10 @@ struct undef_hook {
 
 void register_undef_hook(struct undef_hook *hook);
 void unregister_undef_hook(struct undef_hook *hook);
+int arm64_emulate_lse_rcpc(struct pt_regs *regs, u32 instr);
+int rcpc_ldapr_fast(struct pt_regs *regs, u32 instr);
+int rcpc_ldapur_fast(struct pt_regs *regs, u32 instr);
+int rcpc_stlur_fast(struct pt_regs *regs, u32 instr);
 
 static inline int __in_irqentry_text(unsigned long ptr)
 {

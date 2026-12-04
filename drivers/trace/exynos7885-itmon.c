@@ -483,6 +483,14 @@ static void itmon_init(struct itmon_dev *itmon, bool enabled)
 	unsigned int offset;
 	int i, j;
 
+	/*
+	 * Suppress ITMON timeout enablement.
+	 * Heavy GPU/memory loads in Android 17 (e.g. One UI blur/transitions)
+	 * cause transient bus latency that triggers thousands of ITMON IRQs,
+	 * leading to CPU interrupt storms and complete device lockup/freeze.
+	 */
+	enabled = false;
+
 	for (i = 0; i < ARRAY_SIZE(nodegroup); i++) {
 		node = pdata->nodegroup[i].nodeinfo;
 		for (j = 0; j < pdata->nodegroup[i].nodesize; j++) {
@@ -1182,8 +1190,11 @@ static irqreturn_t itmon_irq_handler(int irq, void *data)
 			itmon_switch_scandump();
 			wfi();
 		}
-		if (pdata->err_cnt > PANIC_GO_THRESHOLD)
-			pr_warn("ITMON: err_cnt (%u) exceeded threshold (suppressing panic)\n", pdata->err_cnt);
+		if (pdata->err_cnt > PANIC_GO_THRESHOLD) {
+			pr_warn("ITMON: err_cnt (%u) exceeded threshold, disabling IRQ %d\n", pdata->err_cnt, irq);
+			disable_irq_nosync(irq);
+			return IRQ_HANDLED;
+		}
 	}
 
 	if (pdata->panic_go) {

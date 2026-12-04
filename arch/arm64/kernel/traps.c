@@ -543,6 +543,14 @@ asmlinkage void __exception do_undefinstr(struct pt_regs *regs, unsigned int esr
 	siginfo_t info;
 	void __user *pc = (void __user *)instruction_pointer(regs);
 
+	if (user_mode(regs) && !compat_user_mode(regs)) {
+		u32 instr;
+
+		if (!get_user(instr, (u32 __user *)pc) &&
+		    arm64_emulate_lse_rcpc(regs, le32_to_cpu(instr)) == 0)
+			return;
+	}
+
 	/* check for AArch32 breakpoint instructions */
 	if (!aarch32_break_handler(regs))
 		return;

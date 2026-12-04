@@ -333,43 +333,69 @@ void circ_buf_flush_write(struct circ_buf_desc *circ_buf_desc)
 {
 	smp_wmb();
 
+	if (!circ_buf_desc || !circ_buf_desc->circ_buf)
+		return;
+
 	circ_buf_desc->circ_buf->write_count = circ_buf_desc->write_count;
 }
 
 void circ_buf_flush_read(struct circ_buf_desc *circ_buf_desc)
 {
+	if (!circ_buf_desc || !circ_buf_desc->circ_buf)
+		return;
+
 	circ_buf_desc->circ_buf->read_count = circ_buf_desc->read_count;
 }
 
 void circ_buf_rollback_write(struct circ_buf_desc *circ_buf_desc)
 {
+	if (!circ_buf_desc || !circ_buf_desc->circ_buf)
+		return;
+
 	circ_buf_desc->write_count = circ_buf_desc->circ_buf->write_count;
 }
 
 void circ_buf_rollback_read(struct circ_buf_desc *circ_buf_desc)
 {
+	if (!circ_buf_desc || !circ_buf_desc->circ_buf)
+		return;
+
 	circ_buf_desc->read_count = circ_buf_desc->circ_buf->read_count;
 }
 
 unsigned int circ_buf_is_empty(struct circ_buf_desc *circ_buf_desc)
 {
+	if (!circ_buf_desc || !circ_buf_desc->circ_buf)
+		return 1;
+
 	return circ_buf_bytes_used(circ_buf_desc) == 0;
 }
 
 unsigned int circ_buf_is_full(struct circ_buf_desc *circ_buf_desc)
 {
+	if (!circ_buf_desc || !circ_buf_desc->circ_buf)
+		return 0;
+
 	return circ_buf_bytes_used(circ_buf_desc) == circ_buf_desc->size;
 }
 
 size_t circ_buf_bytes_free(struct circ_buf_desc *circ_buf_desc)
 {
+	if (!circ_buf_desc || !circ_buf_desc->circ_buf)
+		return 0;
+
 	return circ_buf_desc->size - circ_buf_bytes_used(circ_buf_desc);
 }
 
 size_t circ_buf_bytes_used(struct circ_buf_desc *circ_buf_desc)
 {
-	unsigned int write_count = circ_buf_desc->circ_buf->write_count;
-	unsigned int read_count = circ_buf_desc->circ_buf->read_count;
+	unsigned int write_count, read_count;
+
+	if (!circ_buf_desc || !circ_buf_desc->circ_buf)
+		return 0;
+
+	write_count = circ_buf_desc->circ_buf->write_count;
+	read_count = circ_buf_desc->circ_buf->read_count;
 
 	if (write_count >= read_count)
 		return write_count - read_count;

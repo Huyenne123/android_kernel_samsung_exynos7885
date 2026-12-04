@@ -609,10 +609,10 @@ static void bpf_sk_storage_map_free(struct bpf_map *map)
 
 static int bpf_sk_storage_map_alloc_check(union bpf_attr *attr)
 {
-	if (attr->map_flags != BPF_F_NO_PREALLOC || attr->max_entries ||
-	    attr->key_size != sizeof(int) || !attr->value_size ||
-	    /* Enforce BTF for userspace sk dumping */
-	    !attr->btf_key_type_id || !attr->btf_value_type_id)
+	if (!(attr->map_flags & BPF_F_NO_PREALLOC) ||
+	    (attr->map_flags & ~(BPF_F_NO_PREALLOC | BPF_F_CLONE)) ||
+	    attr->max_entries ||
+	    attr->key_size != sizeof(int) || !attr->value_size)
 		return -EINVAL;
 
 	if (!capable(CAP_SYS_ADMIN))

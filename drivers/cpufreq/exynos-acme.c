@@ -394,6 +394,8 @@ static int exynos_cpufreq_suspend(struct cpufreq_policy *policy)
 {
 	struct exynos_cpufreq_domain *domain = find_domain(policy->cpu);
 	unsigned int freq;
+	unsigned int saved_min, saved_max;
+	unsigned long target_freq;
 
 	if (!domain)
 		return -EINVAL;
@@ -407,8 +409,28 @@ static int exynos_cpufreq_suspend(struct cpufreq_policy *policy)
 	pm_qos_update_request(&domain->min_qos_req, freq);
 	pm_qos_update_request(&domain->max_qos_req, freq);
 
-	/* To guarantee applying frequency, update_freq() is called explicitly */
-	update_freq(domain, freq);
+	/*
+	 * Force-scale to resume_freq even under static governors
+	 * (performance/powersave/userspace) or high policy->min, because
+	 * exynos-devfreq drops INT to 107 MHz and MIF to 420 MHz during
+	 * suspend_late. Leaving CPUs above ECT INT minlock causes bus/cache
+	 * corruption and WDT resets.
+	 */
+	saved_min = policy->min;
+	saved_max = policy->max;
+	if (policy->min > freq)
+		policy->min = freq;
+	if (policy->max < freq)
+		freq = policy->max;
+
+	target_freq = (unsigned long)freq;
+	if (list_empty(&domain->dm_list))
+		__exynos_cpufreq_target(policy, freq, CPUFREQ_RELATION_H);
+	else
+		policy_update_with_DM_CALL(domain->dm_type, freq, freq, &target_freq);
+
+	policy->min = saved_min;
+	policy->max = saved_max;
 
 	/*
 	 * Although cpufreq governor is stopped in cpufreq_suspend(),
@@ -1218,7 +1240,7 @@ static __init int init_domain(struct exynos_cpufreq_domain *domain,
 	else if (domain->id == 1)
 	{
 		domain->boot_freq = domain->max_freq;
-		domain->resume_freq = 1560000;
+		domain->resume_freq = 1352000;
 	}
 #else
         if (domain->id == 0)
@@ -1229,7 +1251,7 @@ static __init int init_domain(struct exynos_cpufreq_domain *domain,
         else if (domain->id == 1)
         {
                 domain->boot_freq = 2080000;
-                domain->resume_freq = 1560000;
+                domain->resume_freq = 1352000;
         }
 #endif
 

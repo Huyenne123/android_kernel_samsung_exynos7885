@@ -18,6 +18,7 @@
 #include <linux/mutex.h>
 #include <linux/sched.h>
 #include <linux/spinlock.h>
+#include <linux/uaccess.h>
 #include <linux/vmalloc.h>
 
 #include "sysdep.h"
@@ -485,6 +486,8 @@ int tzdev_mem_register_user(void *ptr, unsigned long size, unsigned int write)
 
 	if (!size)
 		return -EINVAL;
+
+	ptr = (void *)untagged_addr((unsigned long)ptr);
 
 	if (!access_ok(write ? VERIFY_WRITE : VERIFY_READ, ptr, size))
 		return -EFAULT;

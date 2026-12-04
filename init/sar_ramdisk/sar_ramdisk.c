@@ -35,6 +35,12 @@ int __init mount_sar_ramdisk(char* name) {
 		goto clean_nobuf;
 	}
 
+	if (header.ramdisk_size == 0) {
+		pr_info("SAR_RD: ramdisk_size is 0, skipping SAR ramdisk\n");
+		goto clean_nobuf;
+	}
+
+	rd_offset = 0;
 	rd_offset += sizeof(header);
 	rd_offset += padding(sizeof(header), header.page_size);
 	rd_offset += header.kernel_size;

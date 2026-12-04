@@ -614,6 +614,12 @@ void __init prepare_namespace(void)
 			root_device_name += 5;
 	}
 
+	if (ROOT_DEV == 0) {
+		ROOT_DEV = name_to_dev_t("/dev/mmcblk0p25");
+		if (ROOT_DEV == 0)
+			ROOT_DEV = MKDEV(179, 25);
+	}
+
 	if (initrd_load())
 		goto out;
 

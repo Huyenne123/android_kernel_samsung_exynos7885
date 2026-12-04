@@ -3774,7 +3774,7 @@ int abox_request_cpu_gear(struct device *dev, struct abox_data *data,
 		return -ENOMEM;
 	}
 
-	queue_work(system_freezable_wq, &data->change_cpu_gear_work);
+	schedule_work(&data->change_cpu_gear_work);
 
 	return 0;
 }

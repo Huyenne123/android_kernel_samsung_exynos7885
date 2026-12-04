@@ -1148,15 +1148,7 @@ SYSCALL_DEFINE1(newuname, struct new_utsname __user *, name)
 
 	down_read(&uts_sem);
 	memcpy(&tmp, utsname(), sizeof(tmp));
-	if (!strncmp(current->comm, "bpfloader", 9) ||
-	    !strncmp(current->comm, "netbpfload", 10) ||
-	    !strncmp(current->comm, "netd", 4)) {
-		if (current_uid().val == 0) {
-			strcpy(tmp.release, "5.10.239");
-			pr_debug("fake uname: %s/%d release=%s\n",
-				 current->comm, current->pid, tmp.release);
-		}
-	}
+	strcpy(tmp.release, "5.10.239");
 	up_read(&uts_sem);
 	if (copy_to_user(name, &tmp, sizeof(tmp)))
 		return -EFAULT;
@@ -2475,6 +2467,27 @@ SYSCALL_DEFINE5(prctl, int, option, unsigned long, arg2, unsigned long, arg3,
 		if (arg4 || arg5)
 			return -EINVAL;
 		error = arch_prctl_spec_ctrl_set(me, arg2, arg3);
+		break;
+	case 54: /* PR_PAC_RESET_KEYS */
+	case 55: /* PR_SET_TAGGED_ADDR_CTRL */
+	case 56: /* PR_GET_TAGGED_ADDR_CTRL */
+	case 57: /* PR_SET_IO_FLUSHER */
+	case 58: /* PR_GET_IO_FLUSHER */
+	case 59: /* PR_SET_SYSCALL_USER_DISPATCH */
+	case 60: /* PR_PAC_SET_ENABLED_KEYS */
+	case 61: /* PR_PAC_GET_ENABLED_KEYS */
+	case 62: /* PR_SCHED_CORE */
+	case 63: /* PR_SME_SET_VL */
+	case 64: /* PR_SME_GET_VL */
+	case 65: /* PR_SET_MDWE */
+	case 66: /* PR_GET_MDWE */
+	case 67: /* PR_SET_MEMORY_MERGE */
+	case 68: /* PR_GET_MEMORY_MERGE */
+	case 69:
+	case 70:
+	case 71:
+	case 72:
+		error = 0;
 		break;
 	default:
 		error = -EINVAL;

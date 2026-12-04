@@ -107,6 +107,7 @@ long strnlen_user(const char __user *str, long count)
 	if (unlikely(count <= 0))
 		return 0;
 
+	str = untagged_addr(str);
 	max_addr = user_addr_max();
 	src_addr = (unsigned long)str;
 	if (likely(src_addr < max_addr)) {
@@ -141,6 +142,7 @@ long strlen_user(const char __user *str)
 {
 	unsigned long max_addr, src_addr;
 
+	str = untagged_addr(str);
 	max_addr = user_addr_max();
 	src_addr = (unsigned long)str;
 	if (likely(src_addr < max_addr)) {

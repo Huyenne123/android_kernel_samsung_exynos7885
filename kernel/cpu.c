@@ -801,6 +801,12 @@ static cpumask_var_t frozen_cpus;
 int disable_nonboot_cpus(void)
 {
 	int cpu, first_cpu, error = 0;
+	struct cpumask saved_mask;
+	bool pinned = false;
+
+	cpumask_copy(&saved_mask, tsk_cpus_allowed(current));
+	if (!set_cpus_allowed_ptr(current, cpumask_of(cpumask_first(cpu_online_mask))))
+		pinned = true;
 
 	cpu_maps_update_begin();
 	first_cpu = cpumask_first(cpu_online_mask);
@@ -838,6 +844,10 @@ int disable_nonboot_cpus(void)
 	cpu_hotplug_disabled++;
 
 	cpu_maps_update_done();
+
+	if (pinned)
+		set_cpus_allowed_ptr(current, &saved_mask);
+
 	return error;
 }
 

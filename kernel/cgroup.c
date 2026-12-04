@@ -1734,6 +1734,9 @@ static int parse_cgroupfs_options(char *data, struct cgroup_sb_opts *opts)
 			opts->flags |= CGRP_ROOT_NOPREFIX;
 			continue;
 		}
+		if (!strcmp(token, "cpuset_v2_mode")) {
+			continue;
+		}
 		if (!strcmp(token, "clone_children")) {
 			opts->cpuset_clone_children = true;
 			continue;
@@ -2131,8 +2134,7 @@ static struct dentry *cgroup_mount(struct file_system_type *fs_type,
 
 	if (is_v2) {
 		if (data) {
-			pr_err("cgroup2: unknown option \"%s\"\n", (char *)data);
-			return ERR_PTR(-EINVAL);
+			pr_info("cgroup2: ignoring mount option \"%s\"\n", (char *)data);
 		}
         cgrp_dfl_visible = true;
 		root = &cgrp_dfl_root;
