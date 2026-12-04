@@ -783,23 +783,18 @@
 			};
 
 			cpufreq {
+				/*
+				 * max-freq is Samsung's limit for the Exynos 7884B and where the
+				 * cores boot and stay; eureka_max-freq is the top of the table,
+				 * reached only by the overclock performance profiles.
+				 */
 				domain@0 {
 					max-freq = <1352000>;
-					/*
-					 * Overclock (little A53s): 1352 -> 1690 MHz. Samsung's own
-					 * frequency/voltage table (ECT) for this chip family lists
-					 * these levels with their voltages; the kernel only offers
-					 * the levels the ECT has, up to this cap. Only
-					 * eureka_max-freq counts with EUREKA_CUSTOM_DT_NODES.
-					 */
 					eureka_max-freq = <1690000>;
 
 					dm-constraints {
 						mif-perf {
-							table = < 1690000 1014000
-								  1586000 1014000
-								  1482000 1014000
-								  1352000 1014000
+							table = < 1352000 1014000
 								  1248000 1014000
 								  1144000  845000
 								  1014000  845000
@@ -816,21 +811,11 @@
 				};
 				domain@1 {
 					max-freq = <1560000>;
-					/*
-					 * Overclock (big A73s): 1560 -> 2080 MHz, as other A10
-					 * kernels run it. The memory bus stays at its top level
-					 * (1794 MHz) above 1560 MHz, as it already is at 1560 MHz.
-					 */
 					eureka_max-freq = <2080000>;
 
 					dm-constraints {
 						mif-perf {
-							table = < 2080000 1794000
-								  1976000 1794000
-								  1872000 1794000
-								  1768000 1794000
-								  1664000 1794000
-								  1560000 1794000
+							table = < 1560000 1794000
 								  1352000 1352000
 								  1144000 1014000
 								   936000  546000
@@ -1309,7 +1294,9 @@ usi_mode = "hsi2c0" or "hsi2c1" or "spi" or "uart"
 		compatible = "siliconmitus,sma1301";
 		#sound-dai-cells = <1>;
 		reg = <0x1e>;
-		init-vol = <0x32>;
+		/* Loudest level the driver lets userspace set: 0x2a = Speaker Volume 125
+		 * (+4 dB over Samsung's 0x32), used with the amp limiter on. */
+		init-vol = <0x2a>;
 		/*SRC-bypass;*/
 	};
 };
