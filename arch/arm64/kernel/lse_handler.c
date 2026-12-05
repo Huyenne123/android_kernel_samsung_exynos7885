@@ -1,5 +1,5 @@
 /*
- * ARMv8.1-A LSE (Large System Extensions) & ARMv8.2-A DotProd Emulation
+ * ARMv8.1-A LSE (Large System Extensions) & ARMv8.2-A DotProd/FP16 Emulation
  * for ARMv8.0-A CPUs (Exynos 7904 / Cortex-A73 & Cortex-A53).
  *
  * Emulates EL0 instructions:
@@ -9,6 +9,7 @@
  *   - LDADD / LDCLR / LDEOR / LDSET / LDSMAX / LDSMIN / LDUMAX / LDUMIN
  *     (and ST* aliases when Rt == 31, 8/16/32/64-bit)
  *   - UDOT / SDOT (vector and indexed element)
+ *   - FABS / FNEG (scalar H and vector .4H / .8H FP16 sign-bit ops)
  */
 
 #include <linux/init.h>
@@ -664,6 +665,47 @@ static int dotprod_elem_handler(struct pt_regs *regs, u32 instr)
 	return 0;
 }
 
+static void fp16_sign_op(unsigned int rd, unsigned int rn,
+			 unsigned int lanes, bool is_neg)
+{
+	u16 vn[8], res[8] = { 0 };
+	unsigned int i;
+
+	preempt_disable();
+	fpsimd_preserve_current_state();
+
+	memcpy(vn, &current->thread.fpsimd_state.vregs[rn], sizeof(vn));
+	for (i = 0; i < lanes; i++)
+		res[i] = is_neg ? (vn[i] ^ 0x8000) : (vn[i] & 0x7fff);
+
+	memcpy(&current->thread.fpsimd_state.vregs[rd], res, sizeof(res));
+	fpsimd_update_current_state(&current->thread.fpsimd_state);
+	preempt_enable();
+}
+
+static int fp16_vec_absneg_handler(struct pt_regs *regs, u32 instr)
+{
+	bool q = (instr >> 30) & 1;
+	bool is_neg = (instr >> 29) & 1;
+	unsigned int rn = (instr >> 5) & 0x1f;
+	unsigned int rd = instr & 0x1f;
+
+	fp16_sign_op(rd, rn, q ? 8 : 4, is_neg);
+	regs->pc += 4;
+	return 0;
+}
+
+static int fp16_scalar_absneg_handler(struct pt_regs *regs, u32 instr,
+				      bool is_neg)
+{
+	unsigned int rn = (instr >> 5) & 0x1f;
+	unsigned int rd = instr & 0x1f;
+
+	fp16_sign_op(rd, rn, 1, is_neg);
+	regs->pc += 4;
+	return 0;
+}
+
 int arm64_emulate_lse_rcpc(struct pt_regs *regs, u32 instr)
 {
 	if ((instr & 0x3ffffc00) == 0x38bfc000)
@@ -684,13 +726,19 @@ int arm64_emulate_lse_rcpc(struct pt_regs *regs, u32 instr)
 		return dotprod_vec_handler(regs, instr);
 	if ((instr & 0x9fd0f400) == 0x0f80e000)
 		return dotprod_elem_handler(regs, instr);
+	if ((instr & 0x9ffffc00) == 0x0ef8f800)
+		return fp16_vec_absneg_handler(regs, instr);
+	if ((instr & 0xfffffc00) == 0x1ee0c000)
+		return fp16_scalar_absneg_handler(regs, instr, false);
+	if ((instr & 0xfffffc00) == 0x1ee14000)
+		return fp16_scalar_absneg_handler(regs, instr, true);
 
 	return 1;
 }
 
 static int __init lse_emulator_init(void)
 {
-	pr_info("ARMv8.1-A LSE + ARMv8.2-A DotProd fast emulation initialized\n");
+	pr_info("ARMv8.1-A LSE + ARMv8.2-A DotProd/FP16(FABS/FNEG) fast emulation initialized\n");
 	return 0;
 }
 core_initcall(lse_emulator_init);
